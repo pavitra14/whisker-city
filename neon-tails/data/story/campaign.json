@@ -1,0 +1,66 @@
+{
+  "title": "Whisker City: Neon Tails",
+  "setting": "Jabalpur, 2089. Monsoon season. Omnicanis, a dog-run security company, polices the city, and every cat wears a smart collar it can read.",
+  "cast": {
+    "timtim": {"name": "Tim Tim", "role": "A courier cat who knows every rooftop between the bazaar and the railway."},
+    "lumo": {"name": "Lumo", "role": "A runaway AI hiding inside a paper-lantern drone. Curious, anxious, funny."},
+    "marrow": {"name": "Mother Marrow", "role": "One-eyed Maine Coon fixer who runs a stall in the old bazaar."},
+    "scrimshaw": {"name": "Captain Scrimshaw", "role": "Smuggler boss on the Narmada ghats."},
+    "vance": {"name": "Director Barkley Vance", "role": "Head of Omnicanis. Calm, polite, ruthless."},
+    "pixel": {"name": "Pixel", "role": "A Tinker robot mechanic who becomes Tim Tim's ally."},
+    "radio": {"name": "Omnicanis dispatch", "role": "Police radio."}
+  },
+  "places": {
+    "marrow_stall": {"name": "Mother Marrow's stall", "at": [-208, 0, 272], "radius": 4},
+    "quiet_lane": {"name": "A quiet lane", "at": [-170, 0, 287], "radius": 5},
+    "drop_point": {"name": "The drop point", "at": [-328, 0, -556], "radius": 5},
+    "tank_roof": {"name": "A roof full of water tanks", "at": [-460, 0, -640], "radius": 6}
+  },
+  "acts": [
+    {
+      "id": "act1",
+      "title": "Bell Ringer",
+      "missions": [
+        {
+          "id": "a1_parcel",
+          "title": "The Parcel",
+          "steps": [
+            {"type": "say", "who": "marrow", "text": "You're late, bell-boy. Rain or no rain, the bazaar doesn't wait."},
+            {"type": "say", "who": "timtim", "text": "Rain's coming sideways tonight, Marrow. What's the job?"},
+            {"type": "say", "who": "marrow", "text": "One parcel. Wrapped like a festival lantern. You don't open it, you don't scan it, you don't stop."},
+            {"type": "say", "who": "marrow", "text": "The drop's past the railway lines. Collect on delivery. Go."},
+            {"type": "goto", "place": "quiet_lane", "at": [-170, 0, 287], "objective": "Take the parcel to the drop point"},
+            {"type": "say", "who": "lumo", "text": "...hello? Is it dark out there, or is it just me?"},
+            {"type": "say", "who": "timtim", "text": "Parcels don't talk."},
+            {"type": "say", "who": "lumo", "text": "Then I'm a very bad parcel. My name is Lumo. Please don't take me where they're waiting."}
+          ]
+        },
+        {
+          "id": "a1_heat",
+          "title": "First Heat",
+          "steps": [
+            {"type": "say", "who": "radio", "text": "All units, unregistered signal in the old city. Collar scan in progress. Detain on sight."},
+            {"type": "say", "who": "lumo", "text": "That's me. They can smell me through the rain. Can you run?"},
+            {"type": "reach_wanted", "stars": 1, "objective": "Get away from the Omnicanis drones"},
+            {"type": "lose_wanted", "objective": "Lose the police: break their line of sight, then hide"},
+            {"type": "say", "who": "lumo", "text": "We lost them. You're shaking. Or that's the rain. Probably the rain."}
+          ]
+        },
+        {
+          "id": "a1_rooftops",
+          "title": "Rooftops",
+          "steps": [
+            {"type": "say", "who": "timtim", "text": "Ground's theirs tonight. The roofs are mine."},
+            {"type": "goto", "place": "tank_roof", "at": [-460, 0, -640], "objective": "Cross the rooftops to the water tanks"},
+            {"type": "say", "who": "lumo", "text": "From up here the whole city looks like it's breathing."},
+            {"type": "say", "who": "lumo", "text": "They'll never stop looking for me, will they?"},
+            {"type": "say", "who": "timtim", "text": "Then we'll have to give them something else to look at."}
+          ]
+        }
+      ]
+    },
+    {"id": "act2", "title": "River Run", "missions": [], "outline": "Lumo needs parts only the smugglers on the Narmada ghats have. Jobs for Captain Scrimshaw lead to a shipment of 'Leash' collar firmware."},
+    {"id": "act3", "title": "The Leash", "missions": [], "outline": "In the cantonment, Tim Tim steals Director Vance's access key and survives a five-star manhunt."},
+    {"id": "finale", "title": "Sunset Protocol", "missions": [], "outline": "From the marble rocks of Bhedaghat to the city's network hub. Lumo can break the Leash by uploading itself. Two endings: let Lumo go and free the city, or keep Lumo and stay on the run."}
+  ]
+}

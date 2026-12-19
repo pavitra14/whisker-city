@@ -1,12 +1,19 @@
 extends Node3D
-## Boots the game world. With command-line arguments after `--` it also works as a photo tool, used to make
-## the screenshots for the visuals page:
-##   godot --path neon-tails -- shot=/tmp/a.png cam=10,2,30 look=0,3,0 hour=22.5 rain=0.9 frames=40 fov=60
+## Boots the game: the city slice, atmosphere, street life, Tim Tim, a car, the HUD and the story.
+##
+## Command-line arguments after `--` turn it into a photo tool (used for the visuals page):
+##   shot=/tmp/a.png  save a screenshot after `frames` frames, then quit
+##   cam=x,y,z look=x,y,z  free camera (heights are above the ground there); without cam, the game camera
+##   hour=22.5 rain=0.85 fov=62 quality=high story=a1_parcel yaw=deg
 
 var city: CityBuilder
 var atmo: Atmosphere
 var life: StreetLife
 var camera: Camera3D
+var player: CatPlayer
+var rig: CameraRig
+var car: Car
+var hud: Hud
 var _args := {}
 
 
@@ -28,31 +35,108 @@ func _ready() -> void:
 	add_child(city)
 	city.build()
 
-	camera = Camera3D.new()
-	camera.fov = float(_args.get("fov", "62"))
-	camera.far = 3000.0
-	add_child(camera)
-	var cam := _vec(_args.get("cam", "0,6,60"))
-	var look := _vec(_args.get("look", "0,4,0"))
-	if _args.get("ground", "1") == "1":
+	var places: Dictionary = Story.campaign.get("places", {})
+	var spawn := Vector3(-206.0, 0.0, 270.0)
+	if places.has("marrow_stall"):
+		var at: Array = places.marrow_stall.at
+		spawn = Vector3(at[0] + 2.0, 0.0, at[2] + 1.0)
+	spawn.y = city.ground_height(spawn.x, spawn.z) + 0.3
+
+	if _args.has("cam"):
+		camera = Camera3D.new()
+		camera.fov = float(_args.get("fov", "62"))
+		camera.far = 3000.0
+		add_child(camera)
+		var cam := _vec(_args["cam"])
+		var look := _vec(_args.get("look", "0,4,0"))
 		cam.y += city.ground_height(cam.x, cam.z)
 		look.y += city.ground_height(look.x, look.z)
-	camera.position = cam
-	camera.look_at(look)
-	camera.make_current()
+		camera.position = cam
+		camera.look_at(look)
+		camera.make_current()
+	else:
+		player = CatPlayer.new()
+		player.name = "TimTim"
+		add_child(player)
+		player.global_position = spawn
+		rig = CameraRig.new()
+		rig.target = player
+		rig.yaw = deg_to_rad(float(_args.get("yaw", "-110")))
+		add_child(rig)
+		rig.global_position = spawn + Vector3(0, rig.height, 0)
+		camera = rig.camera
+		camera.make_current()
+		hud = Hud.new()
+		hud.player = player
+		add_child(hud)
+		car = Car.new()
+		car.name = "Hatchback"
+		add_child(car)
+		# Park the car in the open lane ahead, pointing along it.
+		var lane := Vector3(-185.0, 0.0, 280.0)
+		if places.has("quiet_lane"):
+			var q: Array = places.quiet_lane.at
+			lane = Vector3(q[0], 0.0, q[2]).lerp(spawn, 0.45)
+		car.global_position = Vector3(lane.x, city.ground_height(lane.x, lane.z) + 0.5, lane.z)
+		car.rotation.y = atan2(lane.x - spawn.x, lane.z - spawn.z)
 	atmo.follow = camera
 
 	life = StreetLife.new()
 	life.name = "StreetLife"
 	add_child(life)
-	life.populate(city, cam, float(_args.get("life_radius", "420")))
+	life.populate(city, camera.global_position if _args.has("cam") else spawn, float(_args.get("life_radius", "420")))
 	var props := RoofProps.new()
 	props.name = "RoofProps"
 	add_child(props)
 	props.populate(city)
+	_make_place_triggers(places)
 
+	if player:
+		var first: String = _args.get("story", Story.next_mission())
+		if first != "":
+			get_tree().create_timer(0.5).timeout.connect(func() -> void: Story.start(first))
 	if _args.has("shot"):
 		_take_shot.call_deferred()
+
+
+## Invisible trigger volumes for the story's named places.
+func _make_place_triggers(places: Dictionary) -> void:
+	for id: String in places:
+		var p: Dictionary = places[id]
+		var at: Array = p.at
+		var area := Area3D.new()
+		area.name = "Place_" + id
+		var shape := SphereShape3D.new()
+		shape.radius = float(p.get("radius", 4.0))
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		area.add_child(cs)
+		add_child(area)
+		area.global_position = Vector3(at[0], city.ground_height(at[0], at[2]) + 1.0, at[2])
+		area.body_entered.connect(func(body: Node3D) -> void:
+			if body == player:
+				Events.place_reached.emit(id))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not player or not car:
+		return
+	if event.is_action_pressed("enter_vehicle"):
+		if car.driver_inside:
+			car.driver_inside = false
+			player.global_position = car.global_position - car.global_basis.x * 1.6 + Vector3(0, 0.5, 0)
+			player.visible = true
+			player.process_mode = Node.PROCESS_MODE_INHERIT
+			rig.target = player
+			rig.set_distance(2.2)
+		elif player.global_position.distance_to(car.global_position) < 3.5:
+			car.driver_inside = true
+			player.visible = false
+			player.process_mode = Node.PROCESS_MODE_DISABLED
+			rig.target = car
+			rig.set_distance(6.5)
+	elif event.is_action_pressed("pause"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _take_shot() -> void:

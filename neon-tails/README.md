@@ -51,3 +51,10 @@ The DEM tile comes from `https://copernicus-dem-30m.s3.amazonaws.com/` (tile N23
 - Streets and names (once added): (c) OpenStreetMap contributors, ODbL 1.0.
 - Materials: Poly Haven (polyhaven.com), CC0: asphalt_02, beige_wall_001, concrete_floor_worn_001, brown_mud_dry.
 - All shop names, brands, characters and story are original.
+- Tim Tim: the original game's rigged cat (`assets/characters/timtim/tim_tim.glb`), built on J-Toastie's Cat from
+  Poly Pizza, CC BY 3.0, as credited in `docs/ASSETS.md`. Decoded from meshopt with `tools/unmeshopt.py`.
+
+## Controls
+
+WASD move (camera-relative), Shift sprint, Space jump (handbrake in a car), F get in or out of the car,
+mouse or right stick to look, Esc frees the mouse.
