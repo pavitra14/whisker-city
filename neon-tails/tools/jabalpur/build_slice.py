@@ -16,7 +16,7 @@ Local frame: origin at the slice centre, +X east, -Z north, metres (Godot's conv
 metres above the slice's lowest terrain point, so the city sits near y = 0.
 
 Usage:
-  python build_slice.py --name napier --center 23.1706,79.9271 --size 1600 \
+  python build_slice.py --name wright_town --center 23.1706,79.9271 --size 1600 \
       --tiles tiles.txt --dem Copernicus_DSM_COG_10_N23_00_E079_00_DEM.tif --out ../../data/city
 """
 from __future__ import annotations

@@ -7,6 +7,7 @@ extends Node3D
 ##   hour=22.5 rain=0.85 fov=62 quality=high story=a1_parcel yaw=deg
 
 var city: CityBuilder
+var roads: RoadBuilder
 var atmo: Atmosphere
 var life: StreetLife
 var camera: Camera3D
@@ -31,9 +32,19 @@ func _ready() -> void:
 
 	city = CityBuilder.new()
 	city.name = "City"
-	city.slice_dir = _args.get("slice", "res://data/city/napier")
+	city.slice_dir = _args.get("slice", "res://data/city/wright_town")
 	add_child(city)
 	city.build()
+	roads = RoadBuilder.new()
+	roads.name = "Roads"
+	add_child(roads)
+	roads.build(city)
+	var kit := StreetKit.new()
+	kit.name = "StreetKit"
+	add_child(kit)
+	kit.prepare(city, roads)
+	city.build_buildings(kit)
+	kit.build()
 
 	var places: Dictionary = Story.campaign.get("places", {})
 	var spawn := Vector3(-206.0, 0.0, 270.0)
@@ -82,6 +93,7 @@ func _ready() -> void:
 	atmo.follow = camera
 
 	life = StreetLife.new()
+	life.kit = kit
 	life.name = "StreetLife"
 	add_child(life)
 	life.populate(city, camera.global_position if _args.has("cam") else spawn, float(_args.get("life_radius", "420")))

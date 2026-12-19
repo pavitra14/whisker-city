@@ -11,6 +11,11 @@ func populate(city: CityBuilder) -> void:
 	var tanks: Array[Transform3D] = []
 	var acs: Array[Transform3D] = []
 	var dishes: Array[Transform3D] = []
+	var acs_rust: Array[Transform3D] = []
+	var stair := SurfaceTool.new()
+	stair.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var doors := SurfaceTool.new()
+	doors.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in city.footprints.size():
 		var ring: PackedVector2Array = city.footprints[i]
 		var h := city.heights[i]
@@ -29,6 +34,9 @@ func populate(city: CityBuilder) -> void:
 			var s := _rng.randf_range(0.85, 1.25)
 			tanks.append(Transform3D(Basis.from_scale(Vector3(s, s, s)).rotated(Vector3.UP, _rng.randf() * TAU),
 				Vector3(p.x, roof_y + 0.6 + 0.6 * s, p.y)))
+		# The stair tower ("mumty") that gives a flat roof its door, on most buildings of two floors or more.
+		if h > 5.5 and bb.get_area() > 70.0 and _rng.randf() < 0.75:
+			_mumty(stair, doors, ring, roof_y)
 		if _rng.randf() < 0.3:
 			var p := _random_inside(ring, bb)
 			if p != Vector2.INF:
@@ -52,11 +60,76 @@ func populate(city: CityBuilder) -> void:
 				var yaw := atan2(n.x, n.y)
 				for k in _rng.randi_range(1, 3):
 					var f := _rng.randi_range(1, floors - 1)
-					var along := a.lerp(b, _rng.randf_range(0.15, 0.85)) + n * 0.25
-					acs.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(along.x, base + f * CityBuilder.STOREY_M + 1.0, along.y)))
+					var along := a.lerp(b, _rng.randf_range(0.15, 0.85)) + n * 0.06
+					var xf := Transform3D(Basis(Vector3.UP, yaw), Vector3(along.x, base + f * CityBuilder.STOREY_M + _rng.randf_range(0.3, 1.6), along.y))
+					(acs_rust if _rng.randf() < 0.4 else acs).append(xf)
 	add_child(_multimesh("WaterTanks", _tank_mesh(), tanks))
-	add_child(_multimesh("WindowACs", _ac_mesh(), acs))
+	var ac_path := "res://assets/props/exterior_aircon_unit/exterior_aircon_unit_1k.gltf"
+	ModelLib.scatter(self, "SplitACs", ModelLib.parts(ac_path, PackedStringArray(["exterior_aircon_unit"]), Vector3(-0.49, -0.32, -0.22)), acs, 160.0)
+	ModelLib.scatter(self, "SplitACsRusted", ModelLib.parts(ac_path, PackedStringArray(["exterior_aircon_unit_rusted"]), Vector3(0.51, -0.32, -0.22)), acs_rust, 160.0)
 	add_child(_multimesh("Dishes", _dish_mesh(), dishes))
+	var wall := StandardMaterial3D.new()
+	wall.albedo_texture = load("res://assets/materials/beige_wall_001/albedo.jpg")
+	wall.normal_enabled = true
+	wall.normal_texture = load("res://assets/materials/beige_wall_001/normal.jpg")
+	wall.roughness_texture = load("res://assets/materials/beige_wall_001/rough.jpg")
+	wall.uv1_triplanar = true
+	wall.uv1_world_triplanar = true
+	wall.uv1_scale = Vector3(0.4, 0.4, 0.4)
+	wall.albedo_color = Color(0.82, 0.76, 0.7)
+	var mi := MeshInstance3D.new()
+	mi.name = "StairTowers"
+	stair.generate_normals()
+	mi.mesh = stair.commit()
+	mi.material_override = wall
+	add_child(mi)
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color(0.18, 0.2, 0.22)
+	dm.metallic = 0.6
+	dm.roughness = 0.55
+	var di := MeshInstance3D.new()
+	di.name = "RoofDoors"
+	doors.generate_normals()
+	di.mesh = doors.commit()
+	di.material_override = dm
+	add_child(di)
+
+
+## A 2.6 x 3.4 m box with a slab roof and a steel door, aligned to the building's longest wall.
+func _mumty(st: SurfaceTool, doors: SurfaceTool, ring: PackedVector2Array, roof_y: float) -> void:
+	var best := 0.0
+	var dir := Vector2.RIGHT
+	for e in ring.size():
+		var d := ring[(e + 1) % ring.size()] - ring[e]
+		if d.length() > best:
+			best = d.length()
+			dir = d.normalized()
+	var nrm := Vector2(-dir.y, dir.x)
+	var bb := Rect2(ring[0], Vector2.ZERO)
+	for v in ring:
+		bb = bb.expand(v)
+	for attempt in 10:
+		var p := _random_inside(ring, bb)
+		if p == Vector2.INF:
+			return
+		var ok := true
+		for corner: Vector2 in [Vector2(-1.6, -2.0), Vector2(1.6, -2.0), Vector2(1.6, 2.0), Vector2(-1.6, 2.0)]:
+			if not Geometry2D.is_point_in_polygon(p + dir * corner.x + nrm * corner.y, ring):
+				ok = false
+		if not ok:
+			continue
+		var basis := Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(dir.x, 0, dir.y).cross(Vector3.UP))
+		var h := _rng.randf_range(2.5, 2.8)
+		var box := BoxMesh.new()
+		box.size = Vector3(2.6, h, 3.4)
+		st.append_from(box, 0, Transform3D(basis, Vector3(p.x, roof_y + h * 0.5, p.y)))
+		var slab := BoxMesh.new()
+		slab.size = Vector3(3.0, 0.14, 3.8)
+		st.append_from(slab, 0, Transform3D(basis, Vector3(p.x, roof_y + h + 0.07, p.y)))
+		var door := BoxMesh.new()
+		door.size = Vector3(0.95, 2.05, 0.06)
+		doors.append_from(door, 0, Transform3D(basis, Vector3(p.x, roof_y + 1.03, p.y) + basis.z * 1.71))
+		return
 
 
 func _random_inside(ring: PackedVector2Array, bb: Rect2) -> Vector2:
@@ -76,6 +149,7 @@ func _multimesh(n: String, mesh: Mesh, xforms: Array[Transform3D]) -> MultiMeshI
 		mm.set_instance_transform(i, xforms[i])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = n
+	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	mmi.multimesh = mm
 	return mmi
 

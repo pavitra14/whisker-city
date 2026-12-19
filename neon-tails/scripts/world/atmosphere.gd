@@ -10,6 +10,9 @@ const LATITUDE_DEG := 23.17
 @export_enum("low", "medium", "high") var quality := "high"
 
 var env: Environment
+## 1 at night, 0 by day; read by systems that place lights (the shader global can't be read back at runtime).
+static var night_amount := 1.0
+
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
@@ -88,6 +91,7 @@ func apply() -> void:
 	var dayness := clampf(day * 3.0 + 0.3, 0.0, 1.0)
 	var dusk := clampf(1.0 - absf(day) * 6.0, 0.0, 1.0)
 	RenderingServer.global_shader_parameter_set("night", 1.0 - dayness)
+	night_amount = 1.0 - dayness
 	RenderingServer.global_shader_parameter_set("wetness", clampf(rain * 1.1, 0.0, 1.0))
 
 	# Sun: rises in the east (+x), sets west, tilted south for 23 N in winter.
@@ -109,7 +113,7 @@ func apply() -> void:
 	sky_mat.ground_bottom_color = Color(0.03, 0.03, 0.035)
 	sky_mat.sun_angle_max = 20.0
 	sky_mat.sky_energy_multiplier = lerpf(1.0, 1.0, dayness)
-	env.ambient_light_energy = lerpf(0.32, 1.0, dayness)
+	env.ambient_light_energy = lerpf(0.32, 1.7, dayness)
 	env.ambient_light_sky_contribution = 1.0
 
 	env.fog_light_color = sky_mat.sky_horizon_color

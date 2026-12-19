@@ -1,0 +1,353 @@
+[
+{
+"name": "Chanchala Bai College",
+"name_hi": "",
+"kind": "college",
+"at": [
+-163.9,
+352.9
+]
+},
+{
+"name": "Jabalpur Thalesemia Society Blood Bank",
+"name_hi": "",
+"kind": "blood_bank",
+"at": [
+531.7,
+113.3
+]
+},
+{
+"name": "Bansal Blood Bank and Transfusion Service",
+"name_hi": "",
+"kind": "blood_bank",
+"at": [
+261.9,
+702.3
+]
+},
+{
+"name": "Khanna Pathology Lab and Blood Bank",
+"name_hi": "",
+"kind": "blood_bank",
+"at": [
+-230.2,
+270.1
+]
+},
+{
+"name": "Jabalpur Blood Bank & Pathology Lab",
+"name_hi": "",
+"kind": "blood_bank",
+"at": [
+-105.5,
+531.1
+]
+},
+{
+"name": "Jan Jyoti Eye Hospital and Zyoptix Laser Centre",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-212.0,
+-116.9
+]
+},
+{
+"name": "P.G. Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-198.6,
+672.2
+]
+},
+{
+"name": "Bharat Hospital and Research Center",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-360.2,
+-102.6
+]
+},
+{
+"name": "Shubh Labh Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-259.1,
+487.8
+]
+},
+{
+"name": "Omega Childrens Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+124.0,
+-38.2
+]
+},
+{
+"name": "Golcha Hospital And Urological Research Centre",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+649.4,
+743.5
+]
+},
+{
+"name": "Jamdar Hospital Pvt Ltd",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+160.8,
+129.9
+]
+},
+{
+"name": "Mohanlal Hargovind Das Charitable Trust Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-240.5,
+376.6
+]
+},
+{
+"name": "Chiranjeev Children Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+257.3,
+178.9
+]
+},
+{
+"name": "Bombay Hospital and Research Center",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+117.7,
+222.5
+]
+},
+{
+"name": "Naik Nursing Home, Jabalpur",
+"name_hi": "",
+"kind": "clinic",
+"at": [
+-290.6,
+186.8
+]
+},
+{
+"name": "National Hospital, Jabalpur",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+166.7,
+-19.3
+]
+},
+{
+"name": "Anant Nursing Home Pvt Ltd",
+"name_hi": "",
+"kind": "clinic",
+"at": [
+-534.3,
+590.6
+]
+},
+{
+"name": "Dr. Gupats Uday Nursing Home and Resesarch Centre",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-305.4,
+159.9
+]
+},
+{
+"name": "Chirayu Intensive Care Hospital and Research Centre",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-442.2,
+512.2
+]
+},
+{
+"name": "Jk Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+309.4,
+656.1
+]
+},
+{
+"name": "Sutika Gruha and Shishu Kalyan Kendra",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-303.0,
+418.5
+]
+},
+{
+"name": "Saptarishi Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+128.8,
+389.2
+]
+},
+{
+"name": "Johri Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-139.9,
+551.1
+]
+},
+{
+"name": "Central India Kidney Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-250.2,
+512.1
+]
+},
+{
+"name": "Mahakoshal Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-134.7,
+704.7
+]
+},
+{
+"name": "Shishu Mangal Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+30.5,
+372.9
+]
+},
+{
+"name": "Chhavi Eye Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-436.3,
+320.0
+]
+},
+{
+"name": "Samadhan Children's Hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-334.9,
+481.5
+]
+},
+{
+"name": "Aadi Infotech",
+"name_hi": "",
+"kind": "electronics",
+"at": [
+-65.9,
+348.2
+]
+},
+{
+"name": "Sai TVS",
+"name_hi": "",
+"kind": "motorcycle_repair",
+"at": [
+-360.7,
+254.5
+]
+},
+{
+"name": "Pradeep Stores",
+"name_hi": "",
+"kind": "general",
+"at": [
+464.1,
+-586.8
+]
+},
+{
+"name": "Sanjay Plastic",
+"name_hi": "",
+"kind": "general",
+"at": [
+463.7,
+-585.4
+]
+},
+{
+"name": "Science Club",
+"name_hi": "",
+"kind": "books",
+"at": [
+-439.8,
+419.9
+]
+},
+{
+"name": "Union bank of India",
+"name_hi": "",
+"kind": "bank",
+"at": [
+-492.9,
+549.8
+]
+},
+{
+"name": "Grover hospital",
+"name_hi": "",
+"kind": "hospital",
+"at": [
+-416.4,
+533.4
+]
+},
+{
+"name": "Zudio",
+"name_hi": "",
+"kind": "clothes",
+"at": [
+664.1,
+199.1
+]
+},
+{
+"name": "Max",
+"name_hi": "",
+"kind": "clothes",
+"at": [
+651.3,
+183.9
+]
+},
+{
+"name": "White Kitchen",
+"name_hi": "",
+"kind": "restaurant",
+"at": [
+-222.9,
+789.6
+]
+}
+]

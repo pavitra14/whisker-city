@@ -10,7 +10,7 @@ const STOREY_M := 3.2
 const PARAPET_M := 0.9 ## flat roofs sit this far below the top of the walls
 const CHHAJJA_DEPTH := 0.55 ## the concrete sunshade over windows on most Indian buildings
 
-@export var slice_dir := "res://data/city/napier"
+@export var slice_dir := "res://data/city/wright_town"
 
 var terrain_heights := PackedFloat32Array()
 var terrain_w := 0
@@ -24,6 +24,8 @@ var heights: PackedFloat32Array = []
 var bases: PackedFloat32Array = []
 
 var _facade_mat: ShaderMaterial
+var _street: StreetKit
+var _seeds: PackedFloat32Array = []
 var _ground_mat: ShaderMaterial
 
 
@@ -46,6 +48,12 @@ func build() -> void:
 	_load_terrain()
 	_build_terrain()
 	_load_buildings()
+
+
+## Second step, once streets are known: `street` (a StreetKit, may be null) says which walls face a street,
+## so those get shopfronts on the ground floor and the rest get houses' windows and doors.
+func build_buildings(street: StreetKit) -> void:
+	_street = street
 	_build_buildings()
 
 
@@ -126,11 +134,6 @@ func _build_terrain() -> void:
 func _load_buildings() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slice_dir + "/buildings.json"))
 	buildings = data.buildings
-
-
-func _build_buildings() -> void:
-	var tools := {} # Vector2i chunk -> SurfaceTool
-	var faces := {} # Vector2i chunk -> PackedVector3Array for collision
 	for b: Dictionary in buildings:
 		var flat: Array = b.p
 		var ring := PackedVector2Array()
@@ -138,8 +141,19 @@ func _build_buildings() -> void:
 			ring.append(Vector2(flat[i], flat[i + 1]))
 		if ring.size() < 3:
 			continue
-		var h := float(b.h)
-		var base := float(b.g)
+		footprints.append(ring)
+		heights.append(float(b.h))
+		bases.append(float(b.g))
+		_seeds.append(float(b.s) / 997.0)
+
+
+func _build_buildings() -> void:
+	var tools := {} # Vector2i chunk -> SurfaceTool
+	var faces := {} # Vector2i chunk -> PackedVector3Array for collision
+	for bi in footprints.size():
+		var ring := footprints[bi]
+		var h := heights[bi]
+		var base := bases[bi]
 		var c := Vector2.ZERO
 		for v in ring:
 			c += v
@@ -148,15 +162,14 @@ func _build_buildings() -> void:
 		if not tools.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 			tools[key] = st
 			faces[key] = PackedVector3Array()
-		footprints.append(ring)
-		heights.append(h)
-		bases.append(base)
-		_add_building(tools[key], faces[key], ring, c, base, h, float(b.s) / 997.0)
+		_add_building(tools[key], faces[key], ring, c, base, h, _seeds[bi], bi)
 
 	for key: Vector2i in tools:
 		var st: SurfaceTool = tools[key]
+		st.generate_tangents()
 		var mi := MeshInstance3D.new()
 		mi.name = "Chunk_%d_%d" % [key.x, key.y]
 		mi.mesh = st.commit()
@@ -172,8 +185,11 @@ func _build_buildings() -> void:
 		mi.add_child(body)
 
 
+## CUSTOM0 on wall vertices: x = where this wall starts along the perimeter, y = its length,
+## z = a key for this wall (building * 64 + edge) that the shader and StreetKit hash the same way,
+## w = 0 if it faces no street, 1 a side street, 2 a main road.
 func _add_building(st: SurfaceTool, col: PackedVector3Array, ring: PackedVector2Array, centre: Vector2,
-		base: float, h: float, seed_v: float) -> void:
+		base: float, h: float, seed_v: float, index: int) -> void:
 	var y0 := base - SINK_M
 	var y1 := base + h
 	var color := Color(seed_v, 0.0, clampf(h / 64.0, 0.0, 1.0))
@@ -198,7 +214,10 @@ func _add_building(st: SurfaceTool, col: PackedVector3Array, ring: PackedVector2
 		var uv1 := Vector2(run + length, -SINK_M)
 		var uv2 := Vector2(run + length, h)
 		var uv3 := Vector2(run, h)
+		var street := float(_street.street_class(a, b, normal2)) if _street else 0.0
+		var custom := Color(run, length, float(index * 64 + mini(i, 63)), street)
 		for pair: Array in [[p0, uv0], [p3, uv3], [p2, uv2], [p0, uv0], [p2, uv2], [p1, uv1]]:
+			st.set_custom(0, custom)
 			st.set_color(color)
 			st.set_normal(nrm)
 			st.set_uv(pair[1])
@@ -211,6 +230,7 @@ func _add_building(st: SurfaceTool, col: PackedVector3Array, ring: PackedVector2
 		var hull := Geometry2D.convex_hull(ring)
 		ring = hull.slice(0, hull.size() - 1)
 		idx = Geometry2D.triangulate_polygon(ring)
+	st.set_custom(0, Color(0, 0, 0, 0))
 	var roof_color := Color(seed_v, 1.0, clampf(h / 64.0, 0.0, 1.0))
 	var roof_y := y1 - (PARAPET_M if h > 4.5 else 0.0)
 	for k in idx:
