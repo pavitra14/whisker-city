@@ -22,6 +22,8 @@ RUN mkdir -p /src/web \
     && (godot --headless --path . --import || true) \
     && godot --headless --path . --export-release Web ../web/index.html \
     && test -s /src/web/index.pck
+COPY deploy/fingerprint.sh /src/fingerprint.sh
+RUN sh /src/fingerprint.sh /src/web
 
 FROM nginx:1.27-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
