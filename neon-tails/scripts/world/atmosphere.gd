@@ -114,6 +114,10 @@ func apply() -> void:
 	sky_mat.sun_angle_max = 20.0
 	sky_mat.sky_energy_multiplier = lerpf(1.0, 1.0, dayness)
 	env.ambient_light_energy = lerpf(0.32, 1.7, dayness)
+	if quality == "low":
+		# The browser renderer has no bounce light or volumetric fog, so lift the ambient and exposure.
+		env.ambient_light_energy *= 1.8
+		env.tonemap_exposure = 1.35
 	env.ambient_light_sky_contribution = 1.0
 
 	env.fog_light_color = sky_mat.sky_horizon_color

@@ -10,3 +10,5 @@ playwright-report/
 .env*
 # saved HTML login page, not audio — never commit or publish
 public/assets/audio/soundtrack.mpeg
+web/
+neon-tails/.godot/

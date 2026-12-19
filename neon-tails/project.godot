@@ -36,6 +36,10 @@ common/physics_ticks_per_second=120
 
 [rendering]
 
+renderer/rendering_method.web="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 environment/volumetric_fog/volume_size=96
 environment/volumetric_fog/volume_depth=96

@@ -25,7 +25,8 @@ func _ready() -> void:
 			_args[kv[0]] = kv[1]
 
 	atmo = Atmosphere.new()
-	atmo.quality = _args.get("quality", "high")
+	# In a browser Godot runs its WebGL 2 renderer: no bounce light, screen-space reflections or volumetric fog.
+	atmo.quality = _args.get("quality", "low" if OS.has_feature("web") else "high")
 	atmo.hour = float(_args.get("hour", "22.5"))
 	atmo.rain = float(_args.get("rain", "0.85"))
 	add_child(atmo)
