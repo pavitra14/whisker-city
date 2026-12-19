@@ -21,3 +21,7 @@ signal rain_changed(amount: float)
 signal lumo_energy(amount: float)
 ## A short on-screen note, e.g. what a hack did ("Drone blinded").
 signal toast(text: String)
+## The clock moved: hour of day (0-24) and how dark it is (0 day, 1 night).
+signal time_changed(hour: float, night: float)
+## A one-off sound cue by name ("hack", "blip", "chime"); the sound system plays it.
+signal sound(cue: String)

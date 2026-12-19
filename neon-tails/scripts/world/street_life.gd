@@ -17,6 +17,8 @@ const BOARD := [Color(0.85, 0.12, 0.1), Color(0.95, 0.75, 0.1), Color(0.1, 0.35,
 
 @export var sign_chance := 0.32
 @export var max_lights := 64
+@export var max_signs := 700
+@export var sign_radius := 300.0
 
 ## Set by main: real poles and lamps come from StreetKit, which also says which walls face a street.
 var kit: StreetKit
@@ -25,6 +27,7 @@ var _rng := RandomNumberGenerator.new()
 var _light_spots: Array[Dictionary] = []
 var _pole_tops: Array[Vector3] = []
 var _lights: Array[OmniLight3D] = []
+var _signs := 0
 
 
 func populate(city: CityBuilder, near: Vector3, radius: float) -> void:
@@ -45,21 +48,32 @@ func populate(city: CityBuilder, near: Vector3, radius: float) -> void:
 			var a := ring[e]
 			var b := ring[(e + 1) % ring.size()]
 			var len := a.distance_to(b)
-			if len < 3.5 or _rng.randf() > sign_chance:
+			var roll := _rng.randf()
+			if len < 3.5:
 				continue
 			var n := Vector2((b - a).y, -(b - a).x).normalized()
 			if n.dot((a + b) * 0.5 - c) < 0.0:
 				n = -n
-			# Only walls that face open ground (a street): nothing else within 6 m in front.
+			# Only walls that face a street. Every shopfront gets its board (as on any Indian market street);
+			# other street walls now and then.
 			if kit:
-				if not kit.street_facing(a, b, n):
+				var cls := kit.street_class(a, b, n)
+				if cls == 0:
 					continue
+				var shop := StreetKit.shop_wall(i * 64 + mini(e, 63), cls)
+				if roll > (0.9 if shop else sign_chance * 0.5) or _signs >= max_signs:
+					continue
+				if c.distance_to(Vector2(near.x, near.z)) > sign_radius:
+					continue
+				_signs += 1
 			else:
+				if roll > sign_chance:
+					continue
 				var front := (a + b) * 0.5 + n * 6.0
 				if city.ground_height(front.x, front.y) - base > 2.5:
 					continue
 			_add_shop_sign(a, b, n, base, len)
-			if not kit and _rng.randf() < 0.45:
+			if not kit and _rng.randf() < 0.45 and roll < sign_chance:
 				_add_street_lamp((a + b) * 0.5 + n * 2.6, n, city.ground_height((a + b).x * 0.5 + n.x * 2.6, (a + b).y * 0.5 + n.y * 2.6))
 		if h > 13.0 and _rng.randf() < 0.35:
 			_add_hologram(ring, c, base + h, holo_mat)
@@ -76,7 +90,7 @@ func _add_shop_sign(a: Vector2, b: Vector2, n: Vector2, base: float, len: float)
 	var mid := (a + b) * 0.5 + n * 0.12
 	var dir := (b - a).normalized()
 	var width := minf(len - 0.6, _rng.randf_range(2.6, 6.0))
-	var y := base + _rng.randf_range(3.3, 4.2)
+	var y := base + _rng.randf_range(3.45, 3.85) # above the shutter box
 	var basis := Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(n.x, 0, n.y))
 	var neon := _rng.randf() < 0.55
 	var text: String = SHOP_NAMES[_rng.randi() % SHOP_NAMES.size()]
@@ -176,8 +190,6 @@ func _add_corner_tube(ring: PackedVector2Array, base: float, h: float) -> void:
 
 ## Real lights only for the signs nearest the camera; every sign still glows through bloom.
 func _place_lights(near: Vector3) -> void:
-	# Street lamps are off by day; signs and shop lights dim.
-	var night := Atmosphere.night_amount
 	_light_spots.sort_custom(func(p: Dictionary, q: Dictionary) -> bool:
 		return (p.pos as Vector3).distance_squared_to(near) < (q.pos as Vector3).distance_squared_to(near))
 	for i in mini(max_lights, _light_spots.size()):
@@ -185,16 +197,28 @@ func _place_lights(near: Vector3) -> void:
 		var l := OmniLight3D.new()
 		l.position = s.pos
 		l.light_color = s.color
-		l.light_energy = float(s.energy) * (night if s.get("lamp", false) else lerpf(0.25, 1.0, night))
-		if l.light_energy < 0.05:
-			l.free()
-			continue
+		l.set_meta("base", float(s.energy))
+		l.set_meta("lamp", bool(s.get("lamp", false)))
 		l.omni_range = float(s.get("range", 9.0))
 		l.omni_attenuation = 1.4
 		l.light_volumetric_fog_energy = 2.5
 		l.shadow_enabled = false
 		add_child(l)
 		_lights.append(l)
+	_on_time(Atmosphere.clock_hour, Atmosphere.night_amount)
+	if not Events.time_changed.is_connected(_on_time):
+		Events.time_changed.connect(_on_time)
+
+
+## Street lamps switch off by day; signs and shop lights stay on, dimmer (cyberpunk by daylight too).
+func _on_time(_hour: float, night: float) -> void:
+	StreetKit.set_lamps(night)
+	for l in _lights:
+		var e: float = l.get_meta("base") * (night if l.get_meta("lamp") else lerpf(0.35, 1.0, night))
+		l.light_energy = e
+		# A blackout hides a light; leave that to run out.
+		if not l.has_meta("dark"):
+			l.visible = e > 0.05
 
 
 ## Sagging bundles of power and cable-TV wires from pole to pole, the signature of an Indian street.
@@ -259,9 +283,11 @@ func blackout(at: Vector3, radius: float, seconds: float) -> int:
 	for l in _lights:
 		if l.visible and l.global_position.distance_to(at) < radius:
 			l.visible = false
+			l.set_meta("dark", true)
 			hit.append(l)
 	get_tree().create_timer(seconds).timeout.connect(func() -> void:
 		for l in hit:
 			if is_instance_valid(l):
-				l.visible = true)
+				l.remove_meta("dark")
+				l.visible = l.light_energy > 0.05)
 	return hit.size()

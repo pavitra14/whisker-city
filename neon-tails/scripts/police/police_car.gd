@@ -4,6 +4,7 @@ extends Car
 ## blue. It drives straight for the player (or the last place they were seen), backs out when stuck, and
 ## reports a sighting when it has a clear view within 45 m. Lumo can stall it (group "hackable").
 
+var _siren: MotorSound
 var _bar_r: OmniLight3D
 var _bar_b: OmniLight3D
 var _bar_mat_r: StandardMaterial3D
@@ -22,6 +23,12 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("hackable")
+	_siren = MotorSound.new()
+	_siren.file = "siren_loop.ogg"
+	_siren.always = true
+	_siren.base_db = -4.0
+	_siren.max_distance = 160.0
+	add_child(_siren)
 	_bar_mat_r = _bar(Color(1, 0.05, 0.05), -0.25)
 	_bar_mat_b = _bar(Color(0.1, 0.3, 1.0), 0.25)
 	_bar_r = OmniLight3D.new()
@@ -67,6 +74,7 @@ func leave() -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	var on := _stalled <= 0.0
+	_siren.on = on
 	var a := on and fmod(_t, 0.6) < 0.3
 	var b := on and not a
 	_bar_r.light_energy = 6.0 if a else 0.0

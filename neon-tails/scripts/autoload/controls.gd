@@ -14,6 +14,9 @@ const KEYS := {
 	"handbrake": [KEY_SPACE],
 	"pause": [KEY_ESCAPE],
 	"photo_mode": [KEY_F12],
+	"skip_hour": [KEY_N],
+	"music": [KEY_M],
+	"horn": [KEY_H],
 }
 
 const PADS := {

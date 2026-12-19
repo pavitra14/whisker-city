@@ -22,6 +22,7 @@ const RADIUS := 0.41
 
 ## Body colour; null keeps the model's own candy red.
 @export var paint: Variant = null
+var _heads: Array[SpotLight3D] = []
 var driver_inside := false
 ## A parked car holds its brakes and ignores any driver logic (used for photo-mode shots).
 var parked := false
@@ -30,6 +31,7 @@ var _brake_mat: StandardMaterial3D
 
 
 func _ready() -> void:
+	_add_sounds()
 	mass = 1650.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.42, 0.05)
@@ -102,10 +104,14 @@ func _add_lights() -> void:
 		head.spot_range = 55.0
 		head.spot_angle = 26.0
 		head.light_energy = 7.0 * maxf(Atmosphere.night_amount, 0.15)
+		_heads.append(head)
 		head.light_color = Color(0.9, 0.95, 1.0)
 		head.light_volumetric_fog_energy = 1.5
 		head.shadow_enabled = true
 		add_child(head)
+	Events.time_changed.connect(func(_h: float, night: float) -> void:
+		for h in _heads:
+			h.light_energy = 7.0 * maxf(night, 0.15))
 	var tail := OmniLight3D.new()
 	tail.position = Vector3(0, 0.95, -2.1)
 	tail.light_color = Color(1.0, 0.08, 0.05)
@@ -158,3 +164,21 @@ func _physics_process(dt: float) -> void:
 		braking = true
 	if _brake_mat:
 		_brake_mat.emission_energy_multiplier = 6.0 if braking else 1.5
+
+
+## The motor's whine (electric, so silent at rest) and the hiss of tyres on wet tarmac.
+func _add_sounds() -> void:
+	var motor := MotorSound.new()
+	motor.file = "ev_loop.ogg"
+	motor.idle = 0.0
+	motor.base_db = -10.0
+	motor.pitch_min = 0.55
+	motor.pitch_max = 2.3
+	add_child(motor)
+	var tyres := MotorSound.new()
+	tyres.file = "tyre_loop.ogg"
+	tyres.idle = 0.0
+	tyres.base_db = -8.0
+	tyres.pitch_min = 0.7
+	tyres.pitch_max = 1.4
+	add_child(tyres)

@@ -23,6 +23,12 @@ var _aim := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("hackable")
+	var rotors := MotorSound.new()
+	rotors.file = "drone_loop.ogg"
+	rotors.always = true
+	rotors.base_db = -9.0
+	rotors.max_distance = 50.0
+	add_child(rotors)
 	var body := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.7, 0.18, 0.7)

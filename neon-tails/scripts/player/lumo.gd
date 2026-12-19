@@ -43,6 +43,7 @@ func hack() -> void:
 			best = n
 	charge -= COST
 	Events.lumo_energy.emit(charge)
+	Events.sound.emit("hack")
 	if best:
 		Events.toast.emit(best.hack())
 		return

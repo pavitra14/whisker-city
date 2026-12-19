@@ -219,7 +219,8 @@ void fragment() {
 			float fx = fract(lx / BAY);
 			float oy = uv.y / 2.72;
 			if (lx >= 0.0 && bay < nb && fx > 0.065 && fx < 0.935 && oy < 1.0) {
-				bool closed = (pcg(key * 32u + uint(bay)) % 1000u) < 700u;
+				// Same rule as StreetKit.bay_closed: a quarter shut all day, three quarters at night.
+				bool closed = (pcg(key * 32u + uint(bay)) % 1000u) < (night > 0.5 ? 750u : 250u);
 				if (closed) {
 					col = vec3(0.06); // the 3D shutter stands here
 					rough = 0.6;
@@ -230,8 +231,9 @@ void fragment() {
 					vec3 d = -vt / vec3(BAY * 0.87, 2.72, 5.0);
 					vec3 inside = room(vec2(ox, clamp(oy, 0.0, 1.0)), d, rs, true, lm);
 					vec3 lamp = mix(vec3(1.0, 0.78, 0.5), vec3(0.88, 0.95, 1.0), step(0.55, rs));
-					col = mix(inside * 0.35, vec3(0.03), fres);
-					emit = inside * lamp * lm * (0.12 + 0.5 * night);
+					// By day the shop is open to the street: daylight and tube lights both reach the goods.
+					col = mix(inside * mix(0.85, 0.35, night), vec3(0.03), fres);
+					emit = inside * lamp * lm * (0.35 + 0.27 * night);
 					rough = 0.12;
 					// A strip of tube light on the lintel, and a steel frame around the opening.
 					if (oy > 0.965) { emit = lamp * (0.6 + 2.4 * night); col = vec3(0.9); }

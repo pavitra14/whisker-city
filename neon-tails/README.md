@@ -67,7 +67,22 @@ The DEM tile comes from `https://copernicus-dem-30m.s3.amazonaws.com/` (tile N23
 
 WASD move (camera-relative), Shift sprint, Space jump (handbrake in a car), F get in or out of the car,
 T Lumo hacks (the nearest drone or patrol car within 40 m, otherwise a blackout of the street lights around you),
-mouse or right stick to look, Esc frees the mouse.
+H horn, N skips an hour, M music on or off, mouse or right stick to look, Esc frees the mouse.
+
+## Time and weather
+
+The clock runs from a grey, drizzly sunrise (06:36): a full day takes 30 real minutes (`clock=48` game seconds
+per real second; photo mode stops the clock). By day the sky is a smog haze, the shade a cool teal against warm
+sun, most shops are open and the neon and holograms stay lit; at night three in four shutters come down and the
+street lamps take over. In the browser build (WebGL 2: no bounce light) the ambient comes from the sky colours.
+
+## Sound
+
+Every sound is synthesised by `tools/make_audio.py` (numpy, then Ogg Vorbis), so there is nothing to license:
+rain, the city by day (traffic, horns, crows) and by night (mains hum, crickets), thunder in heavy rain, the
+Vahana's electric motor and tyres, police sirens and drone rotors (3D, pitched by speed), Lumo's hack, HUD cues,
+and a 77-second loop in raga Bhairav over a tanpura drone with tabla. `scripts/audio/soundscape.gd` mixes
+the ambience by time and rain; `motor_sound.gd` puts a loop on anything that moves.
 
 ## Police
 

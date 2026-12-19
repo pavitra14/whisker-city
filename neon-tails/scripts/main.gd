@@ -4,7 +4,8 @@ extends Node3D
 ## Command-line arguments after `--` turn it into a photo tool (used for the visuals page):
 ##   shot=/tmp/a.png  save a screenshot after `frames` frames, then quit
 ##   cam=x,y,z look=x,y,z  free camera (heights are above the ground there); without cam, the game camera
-##   hour=22.5 rain=0.85 fov=62 quality=high story=a1_parcel yaw=deg
+##   hour=6.6 rain=0.45 fov=62 quality=high story=a1_parcel yaw=deg
+##   clock=48 game seconds per real second (photo mode stops the clock unless clock= is given)
 
 var city: CityBuilder
 var roads: RoadBuilder
@@ -27,9 +28,14 @@ func _ready() -> void:
 	atmo = Atmosphere.new()
 	# In a browser Godot runs its WebGL 2 renderer: no bounce light, screen-space reflections or volumetric fog.
 	atmo.quality = _args.get("quality", "low" if OS.has_feature("web") else "high")
-	atmo.hour = float(_args.get("hour", "22.5"))
-	atmo.rain = float(_args.get("rain", "0.85"))
+	# The day starts at a grey, drizzly dawn and the clock runs from there.
+	atmo.hour = float(_args.get("hour", "6.6"))
+	atmo.rain = float(_args.get("rain", "0.45"))
+	atmo.time_scale = float(_args.get("clock", "0" if _args.has("shot") else "48"))
 	add_child(atmo)
+	var sound := Soundscape.new()
+	sound.name = "Soundscape"
+	add_child(sound)
 
 	city = CityBuilder.new()
 	city.name = "City"
@@ -183,6 +189,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			player.process_mode = Node.PROCESS_MODE_DISABLED
 			rig.target = car
 			rig.set_distance(6.5)
+	elif event.is_action_pressed("horn") and car.driver_inside:
+		Events.sound.emit("horn")
+	elif event.is_action_pressed("skip_hour"):
+		atmo.advance(1.0)
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 

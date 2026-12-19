@@ -65,6 +65,13 @@ void fragment() {
 
 	float rip = ripples(p * 3.0, TIME) * pud;
 	nm = mix(nm, vec3(0.5, 0.5, 1.0), pud);
+	// Specular anti-aliasing: far away, the grain of the tarmac is smaller than a pixel and a wet, glossy
+	// surface turns it into sparkling noise. Flatten the detail and widen the highlight with distance.
+	float far = smoothstep(6.0, 40.0, length(world_pos - CAMERA_POSITION_WORLD));
+	float grain = clamp(length(fwidth(nm)) * 6.0, 0.0, 1.0);
+	nm = mix(nm, vec3(0.5, 0.5, 1.0), max(far * 0.85, grain * 0.7) * (1.0 - pud));
+	rough = max(rough, mix(rough, 0.55, max(far, grain)) * (1.0 - pud * 0.6));
+	rip *= 1.0 - far;
 	NORMAL_MAP = clamp(nm + vec3(rip * 0.05, rip * 0.05, 0.0), 0.0, 1.0);
 	ALBEDO = col;
 	ROUGHNESS = rough;

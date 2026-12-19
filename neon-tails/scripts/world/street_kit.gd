@@ -10,6 +10,10 @@ const CELL := 2.0
 const POLE_SCALE := 1.45
 const POLE_EVERY := 34.0
 
+## Lamp lens materials, brightened and dimmed by the clock.
+static var lamp_lenses: Array[StandardMaterial3D] = []
+
+var _night_shutters: Node3D
 var city: CityBuilder
 var roads: RoadBuilder
 var light_spots: Array[Dictionary] = []
@@ -267,6 +271,7 @@ func _head_mesh() -> Mesh:
 	lm.emission_enabled = true
 	lm.emission = Color(1.0, 0.85, 0.65)
 	lm.emission_energy_multiplier = 8.0 * Atmosphere.night_amount
+	lamp_lenses.append(lm)
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st2.append_from(lens, 0, Transform3D(Basis(), Vector3(0, -0.055, 0)))
@@ -379,8 +384,13 @@ static func pcg(v: int) -> int:
 	return ((word >> 22) ^ word) & 0xFFFFFFFF
 
 
-static func bay_closed(key: int, bay: int) -> bool:
-	return pcg(key * 32 + bay) % 1000 < 700
+## A quarter of shops stay shuttered all day (closed down, holiday, godown); at night most close.
+const CLOSED_DAY := 250
+const CLOSED_NIGHT := 750
+
+
+static func bay_closed(key: int, bay: int, at_night := true) -> bool:
+	return pcg(key * 32 + bay) % 1000 < (CLOSED_NIGHT if at_night else CLOSED_DAY)
 
 
 ## Cars parked under dust covers along side streets.
@@ -414,12 +424,8 @@ func _parked_cars() -> void:
 func _shopfronts() -> void:
 	var plain := ModelLib.parts(P + "rollershutter_door/rollershutter_door_1k.gltf", PackedStringArray(["rollershutter_door"]))
 	var tagged := ModelLib.parts(P + "rollershutter_door/rollershutter_door_1k.gltf", PackedStringArray(["rollershutter_door_graffiti"]), Vector3(2.0, 0, 0))
-	var a_plain: Array[Transform3D] = []
-	var a_tag: Array[Transform3D] = []
-	var by_paint: Array = []
-	for c in 6:
-		var arr: Array[Transform3D] = []
-		by_paint.append(arr)
+	# Two sets: shutters that stay down all day, and those pulled down only at night.
+	var groups := [_shutter_group(), _shutter_group()]
 	const PAINT := [Color(0.62, 0.62, 0.6), Color(0.42, 0.5, 0.62), Color(0.42, 0.56, 0.46), Color(0.6, 0.38, 0.33),
 		Color(0.5, 0.5, 0.48), Color(0.66, 0.6, 0.45)]
 	for i in city.footprints.size():
@@ -450,15 +456,40 @@ func _shopfronts() -> void:
 			for k in bays:
 				if not bay_closed(key, k):
 					continue
+				var grp: Dictionary = groups[0 if bay_closed(key, k, false) else 1]
 				var t := (len - bays * BAY_M) * 0.5 + (k + 0.5) * BAY_M
 				var at := a + dir * t + n * 0.03
 				var g := maxf(base, city.ground_height(at.x, at.y)) - 0.05
 				var xf := Transform3D(Basis(x_axis, Vector3.UP, z_axis).scaled_local(Vector3(2.35, 1.17, 1.0)), Vector3(at.x, g, at.y))
 				if pcg(key * 32 + k + 7) % 100 < 12:
-					a_tag.append(xf)
+					(grp.tag as Array[Transform3D]).append(xf)
 				else:
-					a_plain.append(xf)
-					(by_paint[pcg(key + 3) % PAINT.size()] as Array[Transform3D]).append(xf)
-	for c in PAINT.size():
-		ModelLib.scatter(self, "Shutters%d" % c, plain, by_paint[c], 260.0, true, PAINT[c] * 1.5)
-	ModelLib.scatter(self, "ShuttersTagged", tagged, a_tag, 260.0)
+					(grp.by_paint[pcg(key + 3) % PAINT.size()] as Array[Transform3D]).append(xf)
+	for gi in 2:
+		var holder := Node3D.new()
+		holder.name = "ShuttersAllDay" if gi == 0 else "ShuttersAtNight"
+		add_child(holder)
+		var grp: Dictionary = groups[gi]
+		for c in PAINT.size():
+			ModelLib.scatter(holder, "Shutters%d" % c, plain, grp.by_paint[c], 260.0, true, PAINT[c] * 1.5)
+		ModelLib.scatter(holder, "ShuttersTagged", tagged, grp.tag, 260.0)
+		if gi == 1:
+			_night_shutters = holder
+	_night_shutters.visible = Atmosphere.night_amount > 0.5
+	Events.time_changed.connect(func(_h: float, night: float) -> void:
+		_night_shutters.visible = night > 0.5)
+
+
+func _shutter_group() -> Dictionary:
+	var by_paint: Array = []
+	for c in 6:
+		var arr: Array[Transform3D] = []
+		by_paint.append(arr)
+	var tag: Array[Transform3D] = []
+	return {"by_paint": by_paint, "tag": tag}
+
+
+## Street lamp heads glow at night and go dark by day.
+static func set_lamps(night: float) -> void:
+	for m in lamp_lenses:
+		m.emission_energy_multiplier = 8.0 * night
