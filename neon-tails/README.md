@@ -1,0 +1,53 @@
+# Whisker City: Neon Tails
+
+A photoreal open-world crime game set in a near-future Jabalpur, built in **Godot 4.8** from real map data.
+It lives beside the original browser game (the Babylon.js project in the repo root), which keeps working as it is.
+
+Design, story and progress: the "Neon Tails" design doc and the Visuals page in the project's Notion.
+
+## Run it
+
+```bash
+godot --path neon-tails                # play (Forward+ renderer, needs Vulkan)
+# photo tool, used for the screenshots:
+godot --path neon-tails -- shot=/tmp/a.png cam=-208,1.7,272 look=-171,4,287 hour=22.5 rain=0.85 frames=40
+```
+
+Without a graphics card (CI, cloud): Mesa's software Vulkan driver works, slowly:
+`VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a godot --path neon-tails -- ...`
+
+## Layout
+
+```
+data/city/<slice>/       a slice of Jabalpur: buildings.json, terrain.bin/.json, mask.png, ATTRIBUTION.txt
+data/story/              campaign data (acts, missions, dialogue)
+scripts/world/           city_builder (terrain + buildings), atmosphere (sky, sun, fog, rain, film look),
+                         street_life (signs, lamps, wires, holograms), props (water tanks, AC units, dishes)
+scripts/story/           the campaign runner (autoload "Story")
+scripts/autoload/        Events (game-wide signals), Controls (input bindings)
+shaders/                 facade, ground, hologram
+assets/materials/        scanned PBR materials (CC0)
+tools/jabalpur/          the Python map pipeline that makes data/city/
+```
+
+## Rebuilding a city slice
+
+```bash
+python -m venv .venv && .venv/bin/pip install rasterio shapely pyproj numpy scipy pillow
+cd tools/jabalpur
+.venv/bin/python build_slice.py --name napier --center 23.1706,79.9271 --size 1600 \
+  --tiles tiles_jabalpur_2023.txt --dem Copernicus_DSM_COG_10_N23_00_E079_00_DEM.tif --out ../../data/city
+```
+
+The DEM tile comes from `https://copernicus-dem-30m.s3.amazonaws.com/` (tile N23 E079).
+
+## Credits and licences
+
+- Building presence and heights: Google Open Buildings 2.5D Temporal (2023), CC BY 4.0.
+  Sirko, W. et al. (2023), "High-Resolution Building and Road Detection from Sentinel-2", arXiv:2310.11622.
+  Derived from Copernicus Sentinel-2 data.
+- Terrain: Copernicus DEM GLO-30. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and
+  (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+- Streets and names (once added): (c) OpenStreetMap contributors, ODbL 1.0.
+- Materials: Poly Haven (polyhaven.com), CC0: asphalt_02, beige_wall_001, concrete_floor_worn_001, brown_mud_dry.
+- All shop names, brands, characters and story are original.

@@ -1,0 +1,19 @@
+extends Node
+## Game-wide signals. Systems talk through these instead of holding references to each other.
+
+## The wanted level changed (0 to 5 stars).
+signal wanted_changed(stars: int)
+## A line of story dialogue should be shown. `who` is the speaker's display name.
+signal dialogue_line(who: String, text: String, seconds: float)
+## The current objective text changed (empty string hides it).
+signal objective_changed(text: String)
+## A world-space marker for the current objective (Vector3.INF hides it).
+signal objective_marker(position: Vector3)
+## The player reached a named place (story triggers listen for this).
+signal place_reached(place_id: String)
+## A mission started, finished or failed.
+signal mission_started(mission_id: String)
+signal mission_completed(mission_id: String)
+signal mission_failed(mission_id: String, reason: String)
+## The weather changed: 0 dry, 1 full monsoon downpour.
+signal rain_changed(amount: float)

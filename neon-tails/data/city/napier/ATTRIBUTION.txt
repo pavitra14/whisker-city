@@ -1,0 +1,12 @@
+Map data used to build this part of the city:
+
+Building presence and heights: Google Open Buildings 2.5D Temporal dataset (2023 edition), licensed CC BY 4.0.
+  Sirko, W. et al. (2023), "High-Resolution Building and Road Detection from Sentinel-2", arXiv:2310.11622.
+  Derived from Copernicus Sentinel-2 data.
+
+Terrain: Copernicus DEM GLO-30. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and
+  (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA;
+  all rights reserved.
+
+Streets and names (when present): (c) OpenStreetMap contributors, available under the Open Database
+  Licence (ODbL) 1.0, https://www.openstreetmap.org/copyright
