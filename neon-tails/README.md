@@ -55,6 +55,10 @@ The DEM tile comes from `https://copernicus-dem-30m.s3.amazonaws.com/` (tile N23
   plastic_monobloc_chair_01, plastic_crate_01, small_lpg_tank, trashbag, cardboard_box_01, potted_plant_02,
   old_tyre, metal_trash_can, wooden_crate_01, utility_box_01 (and street_lamp_01, mounted_fluorescent_lights,
   modular_electric_cables, kept for later) in `assets/props/`.
+- Car body: "Car Concept" from the Khronos glTF Sample Assets, CC BY 4.0 (github.com/KhronosGroup/glTF-Sample-Assets),
+  itself built from a public-domain (CC0) model by Unity Fan on Sketchfab. The licence excludes Khronos logos and
+  trademarks, so `tools/car_convert.py` replaces the logo textures (number plate, tyre sidewalls, emblem glow) with
+  plain ones and a made-up number plate, and the steering-wheel badge is hidden in game.
 - All shop names, brands, characters and story are original.
 - Tim Tim: the original game's rigged cat (`assets/characters/timtim/tim_tim.glb`), built on J-Toastie's Cat from
   Poly Pizza, CC BY 3.0, as credited in `docs/ASSETS.md`. Decoded from meshopt with `tools/unmeshopt.py`.
@@ -62,7 +66,19 @@ The DEM tile comes from `https://copernicus-dem-30m.s3.amazonaws.com/` (tile N23
 ## Controls
 
 WASD move (camera-relative), Shift sprint, Space jump (handbrake in a car), F get in or out of the car,
+T Lumo hacks (the nearest drone or patrol car within 40 m, otherwise a blackout of the street lights around you),
 mouse or right stick to look, Esc frees the mouse.
+
+## Police
+
+`scripts/police/heat.gd` (autoload `Heat`) keeps the wanted stars. A sighting by any unit gives the first star;
+crimes add more; each star cools off after 9 s + 4 s per star unseen. Units match the stars: searchlight drones
+(`drone.gd`, two or more) that sweep around the last sighting and see you in their beam, and from two stars
+patrol cars (`police_car.gd`) that spawn on real streets 90-170 m away and drive at you. In a blackout the
+drones see half as far.
+
+Photo-mode extras: `car_at=x,z,yaw` or `police_at=x,z,yaw` parks a car in shot, `heat=N` starts a search
+(0) or N stars at the look point.
 
 Then add OpenStreetMap streets, names and outlines from an `.osm` export (openstreetmap.org > Export):
 

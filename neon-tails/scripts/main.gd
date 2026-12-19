@@ -64,6 +64,21 @@ func _ready() -> void:
 		look.y += city.ground_height(look.x, look.z)
 		camera.position = cam
 		camera.look_at(look)
+		for key: String in ["car_at", "police_at"]:
+			if not _args.has(key):
+				continue
+			# A car for screenshots: car_at=x,z,yaw_degrees (police_at for a patrol car)
+			var c: PackedStringArray = String(_args[key]).split(",")
+			var shot_car: Car = PoliceCar.new() if key == "police_at" else Car.new()
+			shot_car.name = "ShotCar"
+			shot_car.parked = true
+			add_child(shot_car)
+			var cx := float(c[0])
+			var cz := float(c[1])
+			# Placed at rest on the ground and frozen: photo frames are too slow for the physics to settle.
+			shot_car.global_position = Vector3(cx, city.ground_height(cx, cz) + 0.1, cz)
+			shot_car.freeze = true
+			shot_car.rotation.y = deg_to_rad(float(c[2]))
 		camera.make_current()
 	else:
 		player = CatPlayer.new()
@@ -91,6 +106,15 @@ func _ready() -> void:
 		car.global_position = Vector3(lane.x, city.ground_height(lane.x, lane.z) + 0.5, lane.z)
 		car.rotation.y = atan2(lane.x - spawn.x, lane.z - spawn.z)
 	atmo.follow = camera
+	if player:
+		Heat.setup(func() -> Node3D: return car if car and car.driver_inside else player, roads, city)
+	else:
+		# Photo mode: the police hunt a stand-in at the look point (heat=N, or searching with heat=0).
+		var dummy := Marker3D.new()
+		add_child(dummy)
+		var lk := _vec(_args.get("look", "0,0,0"))
+		dummy.global_position = Vector3(lk.x, city.ground_height(lk.x, lk.z) + 0.3, lk.z)
+		Heat.setup(func() -> Node3D: return dummy, roads, city)
 
 	life = StreetLife.new()
 	life.kit = kit
@@ -102,6 +126,17 @@ func _ready() -> void:
 	add_child(props)
 	props.populate(city)
 	_make_place_triggers(places)
+	var lumo := Lumo.new()
+	lumo.name = "Lumo"
+	lumo.life = life
+	add_child(lumo)
+	if _args.has("heat"):
+		Heat.last_seen = _vec(_args.get("look", "0,0,0"))
+		Heat.last_seen.y = city.ground_height(Heat.last_seen.x, Heat.last_seen.z)
+		if int(_args["heat"]) == 0:
+			Heat.alert()
+		else:
+			Heat.report_crime(Heat.last_seen, int(_args["heat"]))
 
 	if player:
 		var first: String = _args.get("story", Story.next_mission())
@@ -149,6 +184,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			rig.set_distance(6.5)
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _process(_dt: float) -> void:
+	if _args.has("car_log") and Engine.get_process_frames() % 60 == 0:
+		for c in find_children("ShotCar", "VehicleBody3D", true, false):
+			var car := c as Car
+			var g := city.ground_height(car.global_position.x, car.global_position.z)
+			var contacts := []
+			for w in car.find_children("*", "VehicleWheel3D", false, false):
+				contacts.append((w as VehicleWheel3D).is_in_contact())
+			print("car y-ground=%.2f vel=%.2f contacts=%s rot=%s" % [car.global_position.y - g, car.linear_velocity.length(), contacts, car.rotation_degrees.snapped(Vector3.ONE)])
 
 
 func _take_shot() -> void:

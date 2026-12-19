@@ -17,3 +17,7 @@ signal mission_completed(mission_id: String)
 signal mission_failed(mission_id: String, reason: String)
 ## The weather changed: 0 dry, 1 full monsoon downpour.
 signal rain_changed(amount: float)
+## Lumo's hacking charge changed (0 to 1).
+signal lumo_energy(amount: float)
+## A short on-screen note, e.g. what a hack did ("Drone blinded").
+signal toast(text: String)

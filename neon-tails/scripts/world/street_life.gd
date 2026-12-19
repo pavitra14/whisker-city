@@ -24,6 +24,7 @@ var kit: StreetKit
 var _rng := RandomNumberGenerator.new()
 var _light_spots: Array[Dictionary] = []
 var _pole_tops: Array[Vector3] = []
+var _lights: Array[OmniLight3D] = []
 
 
 func populate(city: CityBuilder, near: Vector3, radius: float) -> void:
@@ -193,6 +194,7 @@ func _place_lights(near: Vector3) -> void:
 		l.light_volumetric_fog_energy = 2.5
 		l.shadow_enabled = false
 		add_child(l)
+		_lights.append(l)
 
 
 ## Sagging bundles of power and cable-TV wires from pole to pole, the signature of an Indian street.
@@ -249,3 +251,17 @@ func _catenary(st: SurfaceTool, a: Vector3, b: Vector3, sag: float) -> void:
 				st.set_normal(nrm)
 				st.add_vertex(v)
 		prev = p
+
+
+## Lumo's blackout: lights within `radius` of `at` go dark for `seconds`, then flicker back. Returns how many.
+func blackout(at: Vector3, radius: float, seconds: float) -> int:
+	var hit: Array[OmniLight3D] = []
+	for l in _lights:
+		if l.visible and l.global_position.distance_to(at) < radius:
+			l.visible = false
+			hit.append(l)
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		for l in hit:
+			if is_instance_valid(l):
+				l.visible = true)
+	return hit.size()

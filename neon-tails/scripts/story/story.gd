@@ -70,6 +70,10 @@ func _advance() -> void:
 			Events.objective_marker.emit(Vector3(p[0], p[1], p[2]))
 		"wait":
 			_wait = float(s.seconds)
+		"alert":
+			# The police start searching for the player without a star yet; a drone sighting gives the first.
+			Heat.alert()
+			_advance.call_deferred()
 		_:
 			pass # "lose_wanted", "reach_wanted" and others advance from their events
 

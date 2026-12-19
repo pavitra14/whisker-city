@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 Controls="*res://scripts/autoload/controls.gd"
 Events="*res://scripts/autoload/events.gd"
 Story="*res://scripts/story/story.gd"
+Heat="*res://scripts/police/heat.gd"
 
 [display]
 
